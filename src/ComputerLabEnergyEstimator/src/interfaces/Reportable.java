@@ -1,4 +1,4 @@
-package inter_face;
+package interfaces;
 
 public class Reportable {
     
