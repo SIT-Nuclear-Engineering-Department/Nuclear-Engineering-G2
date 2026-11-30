@@ -4,6 +4,7 @@ import calculation.*;
 import reporting.*;
 import java.util.Scanner;
 
+// menu class for running the lab energy estimator and handling user input
 public class Menu {
 
     private Scanner input;
@@ -19,7 +20,20 @@ public class Menu {
         lab = new Lab("Computer Laboratory");
         manager = new EquipmentManager(lab);
 
-        calculator = new EnergyCalculator(5.00, 26);
+        // default rate and operating days unless user wants to customize
+        double rate = 5.00;
+        int days = 26;
+
+        System.out.print("\nCustomize electricity rate and operating days? (y/n): ");
+        String answer = input.nextLine().strip();
+
+        // if user types y, ask for custom rate and days 
+        if (answer.equalsIgnoreCase("y")) {
+            rate = readDoubleInRange("Enter electricity rate per kWh: ", 0.01, 1000.0);
+            days = readIntInRange("Enter operating days per month (1-31): ", 1, 31);
+        }
+
+        calculator = new EnergyCalculator(rate, days);
 
         reportGenerator = new ReportGenerator(lab, calculator);
 
@@ -30,6 +44,7 @@ public class Menu {
 
         int choice;
 
+        // keep showing menu until user chooses 8 to exit
         do {
             System.out.println("\n===== COMPUTER LAB ENERGY ESTIMATOR =====");
             System.out.println("1. Add Equipment");
@@ -41,15 +56,7 @@ public class Menu {
             System.out.println("7. Save Equipment Data");
             System.out.println("8. Exit");
 
-            System.out.print("Enter your choice: ");
-
-            while (!input.hasNextInt()) {
-                System.out.print("Please enter a valid number: ");
-                input.next();
-            }
-
-            choice = input.nextInt();
-            input.nextLine();
+            choice = readIntInRange("Enter your choice (1-8): ", 1, 8);
 
             switch (choice) {
 
@@ -83,6 +90,7 @@ public class Menu {
                     break;
 
                 case 8:
+                    // before exiting the program, save data
                     FileManager.saveEquipment(lab);
                     System.out.println("Thank you for using the application!");
                     break;
@@ -104,27 +112,21 @@ public class Menu {
         System.out.println("5. Light");
         System.out.println("6. Air Conditioner");
 
-        int type = input.nextInt();
-        input.nextLine();
+        int type = readIntInRange("Choose equipment type (1-6): ", 1, 6);
 
-        System.out.print("Equipment ID: ");
-        String id = input.nextLine();
+        String id = readNonEmptyText("Equipment ID: ");
 
-        System.out.print("Equipment Name: ");
-        String name = input.nextLine();
+        String name = readNonEmptyText("Equipment Name: ");
 
-        System.out.print("Power Rating (W): ");
-        double power = input.nextDouble();
+        double power = readDoubleInRange("Power Rating (W): ", 0.1, 100000.0);
 
-        System.out.print("Quantity: ");
-        int quantity = input.nextInt();
+        int quantity = readIntInRange("Quantity: ", 1, 10000);
 
-        System.out.print("Operating Hours per Day: ");
-        double hours = input.nextDouble();
-        input.nextLine();
+        double hours = readDoubleInRange("Operating Hours per Day (0.1 - 24): ", 0.1, 24.0);
 
         equipment.Equipment newEquipment = null;
 
+        // create the matching equipment object
         switch (type) {
 
             case 1:
@@ -161,8 +163,7 @@ public class Menu {
 
     private void searchEquipment() {
 
-        System.out.print("Enter equipment ID: ");
-        String id = input.nextLine();
+        String id = readNonEmptyText("Enter equipment ID: ");
 
         equipment.Equipment result = manager.searchEquipment(id);
 
@@ -175,21 +176,15 @@ public class Menu {
 
     private void updateEquipment() {
 
-        System.out.print("Enter equipment ID: ");
-        String id = input.nextLine();
+        String id = readNonEmptyText("Enter equipment ID: ");
 
-        System.out.print("New equipment name: ");
-        String name = input.nextLine();
+        String name = readNonEmptyText("New equipment name: ");
 
-        System.out.print("New power rating: ");
-        double power = input.nextDouble();
+        double power = readDoubleInRange("New power rating (W): ", 0.1, 100000.0);
 
-        System.out.print("New quantity: ");
-        int quantity = input.nextInt();
+        int quantity = readIntInRange("New quantity: ", 1, 10000);
 
-        System.out.print("New operating hours: ");
-        double hours = input.nextDouble();
-        input.nextLine();
+        double hours = readDoubleInRange("New operating hours (0.1 - 24): ", 0.1, 24.0);
 
         if (manager.updateEquipment(id, name, power, quantity, hours)) {
             System.out.println("Equipment updated successfully!");
@@ -200,8 +195,7 @@ public class Menu {
 
     private void deleteEquipment() {
 
-        System.out.print("Enter equipment ID: ");
-        String id = input.nextLine();
+        String id = readNonEmptyText("Enter equipment ID: ");
 
         if (manager.deleteEquipment(id)) {
             System.out.println("Equipment deleted successfully!");
@@ -209,5 +203,56 @@ public class Menu {
             System.out.println("Equipment not found.");
         }
     }
-}
 
+    // make sure id or name is not empty
+    private String readNonEmptyText(String prompt) {
+        System.out.print(prompt);
+        String text = input.nextLine().trim();
+
+        while (text.isEmpty()) {
+            System.out.print("Cannot be blank. " + prompt);
+            text = input.nextLine().trim();
+        }
+        return text;
+    }
+
+    // keep asking until user enters a valid integer in range
+    private int readIntInRange(String prompt, int min, int max) {
+        int value;
+
+        while (true) {
+            System.out.print(prompt);
+            while (!input.hasNextInt()) {
+                System.out.print("Please enter a valid number: ");
+                input.next();
+            }
+            value = input.nextInt();
+            input.nextLine(); // clear extra newline
+
+            if (value >= min && value <= max) {
+                return value;
+            }
+            System.out.println("Enter a value between " + min + " and " + max + ".");
+        }
+    }
+
+    // keep asking until user enters a valid decimal number in range
+    private double readDoubleInRange(String prompt, double min, double max) {
+        double value;
+
+        while (true) {
+            System.out.print(prompt);
+            while (!input.hasNextDouble()) {
+                System.out.print("Please enter a valid decimal number: ");
+                input.next();
+            }
+            value = input.nextDouble();
+            input.nextLine(); // clear extra newline
+
+            if (value >= min && value <= max) {
+                return value;
+            }
+            System.out.println("Enter a value between " + min + " and " + max + ".");
+        }
+    }
+}
